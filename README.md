@@ -1,148 +1,207 @@
 # MeshWeaver – P2P Async Task Broker
 
-MeshWeaver is a Peer-to-Peer (P2P) task broker designed to allow multiple computers (nodes) to communicate and distribute tasks across available resources.
+MeshWeaver is a Peer-to-Peer (P2P) asynchronous task broker designed to allow multiple computers (nodes) to communicate and eventually distribute tasks based on available system resources.
 
-## Features Implemented in Lavanya Branch
+## Features Implemented
 
 ### 1. UDP Networking
-
-- Asynchronous UDP server and client using Python `asyncio`.
+- Asynchronous UDP server and client using Python's `asyncio`.
 - JSON-based message encoding and decoding.
 - Unique message IDs for message identification.
-- PING/PONG communication between peers.
-- Configurable server host and port.
-- UDP-based asynchronous message transmission and reception.
+- Configurable server and client communication.
 
-### 2. CPU and RAM Resource Monitoring
-
-Implemented in `monitoring/resource_monitor.py` using `psutil`.
-
-Features:
-- CPU usage monitoring.
-- RAM usage monitoring.
-- Reports total, used, and available RAM in MB.
-- Identifies the reporting node using its node ID.
-- Includes UTC timestamps in resource reports.
-- Configurable monitoring interval (default: 5 seconds).
+### 2. CPU and RAM Monitoring
+- Monitors CPU utilization using `psutil`.
+- Collects total, used, and available RAM.
+- Includes node ID and UTC timestamp in resource reports.
+- Supports periodic resource monitoring.
 
 ### 3. Resource Monitoring and UDP Integration
-
-- Collects CPU and RAM usage from the local node.
-- Sends resource reports using `RESOURCE_UPDATE` messages.
-- Receives and displays resource reports through the UDP server.
-- Sends `RESOURCE_ACK` responses to confirm receipt or rejection.
-- Supports resource information exchange through the JSON-based message protocol.
-- Successfully tested resource-report transmission and acknowledgement using local UDP communication.
+- Sends CPU and RAM information from clients to the UDP server.
+- Uses `RESOURCE_UPDATE` messages to transmit resource reports.
+- Server processes incoming resource updates.
+- Sends `RESOURCE_ACK` responses to clients.
 
 ### 4. Resource-Aware Peer Scheduling
-
-Implemented in `scheduling/resource_scheduler.py`.
-
-Features:
-- Stores validated resource reports received from peers.
-- Evaluates peer availability using CPU utilization and available RAM.
-- Ranks eligible peers based on a weighted resource score.
-- Selects the most suitable peer for task allocation.
-- Supports excluding specific peers during peer selection.
-- Filters out stale resource reports during peer ranking.
-
-**Scheduling criteria:**
-
-| Parameter | Configuration |
-|---|---|
-| Maximum CPU usage | 80% |
-| Minimum available RAM | 256 MB |
-| Resource report freshness | 30 seconds |
-| CPU score weight | 60% |
-| RAM score weight | 40% |
-
-A lower scheduling score indicates a more suitable peer.
+- Evaluates peers based on CPU utilization and available RAM.
+- Uses a weighted scoring system:
+  - CPU utilization: 60%
+  - Available RAM: 40%
+- Lower scores indicate better resource availability.
+- Excludes peers that exceed resource limits or have stale reports.
 
 ### 5. Resource Report Validation
+- Validates incoming resource information.
+- Rejects invalid or incomplete reports.
+- Checks CPU and RAM values before scheduling.
+- Uses report timestamps to identify stale resource information.
 
-The scheduler validates incoming resource information and rejects:
+### 6. Multiple-Peer Scheduling Demo
+A demonstration using multiple simulated peers:
 
-- Invalid resource reports.
-- CPU usage outside the 0–100% range.
-- Invalid RAM values.
-- Missing or invalid timestamps.
-- Stale resource reports.
-- Future-dated resource reports.
-- Duplicate resource reports.
-- Older reports that could overwrite newer resource information.
+| Node | CPU Usage | Available RAM | Result |
+|---|---:|---:|---|
+| node_02 | 20% | 6144 MB | Eligible |
+| node_03 | 55% | 4096 MB | Eligible |
+| node_04 | 92% | — | Excluded |
 
-### 6. Multiple-Peer Demonstration
-
-Implemented in `demo_multiple_peers.py` to demonstrate resource updates from multiple simulated peers.
-
-| Peer | CPU Usage | Available RAM |
-|---|---:|---:|
-| node_02 | 20% | 6144 MB |
-| node_03 | 55% | 4096 MB |
-| node_04 | 92% | 6144 MB |
-
-**Observed results:**
-
-- `node_02` ranked first with a score of 22.0.
-- `node_03` ranked second with a score of 53.0.
-- `node_04` was excluded because its CPU usage exceeded the configured threshold.
-- Stale resource reports were excluded from peer ranking.
+The scheduler evaluates eligible peers and ranks them according to their resource availability.
 
 ### 7. DHT Peer Registry
-
-Implemented in `dht/dht.py`.
-
-MeshWeaver includes an in-memory peer registry that manages peer identities and their associated network information.
-
-Features:
-- Generates unique peer IDs using SHA-256 hashing of network addresses.
-- Registers peers and prevents duplicate address registration.
-- Looks up peers using their peer IDs.
+- Introduced a DHT package for peer registration and lookup.
+- Generates peer IDs using SHA-256 hashing of peer network addresses.
+- Registers peers and stores their network addresses.
 - Associates peer IDs with node IDs.
-- Retrieves individual peer details and registered peer lists.
-- Removes peers and their associated node information.
-- Updates a registered node's network address when it sends a resource update from a different UDP endpoint.
+- Supports peer lookup and peer removal.
+- Provides methods to retrieve registered peer information.
 
-**Peer information structure:**
-
-```text
-Peer ID
-   |
-   v
-Network Address
-   |
-   v
-Node ID
-   |
-   v
-Resource Report
-   |
-   v
-Resource-Aware Scheduler
-```
-
-**Current implementation note:** The DHT is currently an in-memory peer registry maintained by the UDP server. It is not yet a fully distributed DHT with network-wide routing or persistent peer storage. Peer information is lost when the server restarts.
+**Note:** The current implementation is an in-memory peer registry. It provides basic peer registration and lookup functionality but is not yet a fully distributed DHT. Registered information is lost when the server restarts.
 
 ### 8. DHT and UDP Server Integration
-
-Integrated `DHT` and `ResourceScheduler` into `networking/server.py`.
-
-The UDP server supports the following message types:
-
-| Message Type | Purpose |
-|---|---|
-| `PING` | Checks whether the server responds |
-| `PEER_REGISTER` | Registers a peer |
-| `PEER_LIST` | Retrieves registered peers |
-| `PEER_LOOKUP` | Looks up a peer by peer ID |
-| `RESOURCE_UPDATE` | Sends CPU and RAM resource information |
-| `RESOURCE_ACK` | Acknowledges resource report acceptance or rejection |
-| `PONG` | Responds to a PING message |
-| `PEER_REGISTER_ACK` | Returns peer registration status |
-| `PEER_LIST_RESPONSE` | Returns the registered peer list |
-| `PEER_LOOKUP_RESPONSE` | Returns peer lookup results |
+The UDP server integrates the DHT peer registry with network communication.
 
 The integration:
 - Registers peers using their network addresses.
 - Associates registered peers with node IDs.
-- Connects incoming
+- Connects incoming resource updates with peer registration.
+- Supports peer registration, listing, and lookup requests.
+- Updates peer information when a registered node communicates from a new UDP endpoint.
+- Integrates registered peer information with resource-aware scheduling.
+
+### 9. Supported Message Types
+
+| Message Type | Purpose |
+|---|---|
+| `PING` | Checks whether the server responds |
+| `PONG` | Responds to a PING message |
+| `PEER_REGISTER` | Registers a peer |
+| `PEER_REGISTER_ACK` | Returns peer registration status |
+| `PEER_LIST` | Retrieves registered peers |
+| `PEER_LIST_RESPONSE` | Returns the registered peer list |
+| `PEER_LOOKUP` | Looks up a peer by peer ID |
+| `PEER_LOOKUP_RESPONSE` | Returns peer lookup results |
+| `RESOURCE_UPDATE` | Sends CPU and RAM resource information |
+| `RESOURCE_ACK` | Acknowledges resource report acceptance or rejection |
+| `ERROR` | Reports unsupported or invalid messages |
+
+## Project Structure
+
+```text
+MeshWeaver/
+│
+├── dht/
+│   ├── __init__.py
+│   └── dht.py
+│
+├── monitoring/
+│   └── resource_monitor.py
+│
+├── networking/
+│   ├── __init__.py
+│   ├── client.py
+│   ├── node.py
+│   ├── protocol.py
+│   └── server.py
+│
+├── scheduling/
+│   └── resource_scheduler.py
+│
+├── test_dht_integration.py
+├── test_resource_monitor.py
+├── test_resource_scheduler.py
+├── demo_multiple_peers.py
+└── README.md
+```
+
+## Technologies Used
+
+- Python
+- asyncio
+- UDP networking
+- JSON
+- psutil
+- SHA-256 hashing
+- Git and GitHub
+- unittest
+
+## Running the Project
+
+### Start the UDP Server
+
+```bash
+py -m networking.server
+```
+
+### Start the UDP Client
+
+Open another terminal:
+
+```bash
+py -m networking.client
+```
+
+### Run the Multiple-Peer Scheduling Demo
+
+```bash
+py demo_multiple_peers.py
+```
+
+### Run the Tests
+
+Run all tests:
+
+```bash
+py -m unittest discover -v
+```
+
+Run DHT integration tests:
+
+```bash
+py -m unittest test_dht_integration -v
+```
+
+Run resource scheduler tests:
+
+```bash
+py -m unittest test_resource_scheduler -v
+```
+
+Run resource monitor tests:
+
+```bash
+py -m unittest test_resource_monitor -v
+```
+
+## Testing and Verification
+
+The implemented functionality was verified through unit testing and runtime testing.
+
+- 19 unittest cases passed.
+- DHT peer registration and lookup were tested.
+- Peer removal and duplicate registration were tested.
+- Resource scheduling with registered peers was tested.
+- UDP client-server communication was verified.
+- Resource updates and acknowledgements were tested.
+
+## Current Development Status
+
+Implemented:
+- UDP client-server communication.
+- CPU and RAM monitoring.
+- Resource-aware scheduling.
+- Multiple-peer scheduling demonstration.
+- DHT-based peer registry.
+- DHT and UDP server integration.
+- Unit tests for monitoring, scheduling, and DHT integration.
+
+Upcoming work:
+- Distributed DHT routing and peer discovery.
+- Heartbeat-based peer health monitoring.
+- Remote task execution and result handling.
+- Further integration and multi-machine testing.
+
+## Contributors
+
+- Lavanya Galagali
+- Sanjana
+- Himanshu Kumar
