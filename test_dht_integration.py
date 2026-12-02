@@ -90,6 +90,22 @@ class TestDHTIntegration(unittest.TestCase):
             self.dht.get_peer_id_by_address("127.0.0.1:5009")
         )
 
+    def test_get_all_peer_details(self):
+        peer_1 = self.dht.register_peer("127.0.0.1:5001")
+        peer_2 = self.dht.register_peer("127.0.0.1:5002")
+
+        self.dht.associate_node(peer_1, "node_01")
+        self.dht.associate_node(peer_2, "node_02")
+
+        details = self.dht.get_all_peer_details()
+
+        self.assertEqual(len(details), 2)
+
+        node_ids = [peer["node_id"] for peer in details]
+
+        self.assertIn("node_01", node_ids)
+        self.assertIn("node_02", node_ids)
+
 
 if __name__ == "__main__":
     unittest.main()
