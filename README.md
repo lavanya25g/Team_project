@@ -176,7 +176,7 @@ py -m unittest test_resource_monitor -v
 
 The implemented functionality was verified through unit testing and runtime testing.
 
-- 19 unittest cases passed.
+- 20 unittest cases passed.
 - DHT peer registration and lookup were tested.
 - Peer removal and duplicate registration were tested.
 - Resource scheduling with registered peers was tested.
