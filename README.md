@@ -178,6 +178,7 @@ The implemented functionality was verified through unit testing and runtime test
 
 - 20 unittest cases passed.
 - DHT peer registration and lookup were tested.
+- Added a test to verify retrieval of all registered DHT peer details and their associated node IDs.
 - Peer removal and duplicate registration were tested.
 - Resource scheduling with registered peers was tested.
 - UDP client-server communication was verified.
