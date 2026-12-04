@@ -1,4 +1,5 @@
 
+
 import unittest
 from datetime import datetime, timezone
 
@@ -89,6 +90,11 @@ class TestDHTIntegration(unittest.TestCase):
         self.assertIsNone(
             self.dht.get_peer_id_by_address("127.0.0.1:5009")
         )
+
+    def test_get_all_peer_details_when_empty(self):
+        details = self.dht.get_all_peer_details()
+
+        self.assertEqual(details, [])
 
     def test_get_all_peer_details(self):
         peer_1 = self.dht.register_peer("127.0.0.1:5001")

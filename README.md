@@ -54,6 +54,7 @@ The scheduler evaluates eligible peers and ranks them according to their resourc
 - Associates peer IDs with node IDs.
 - Supports peer lookup and peer removal.
 - Provides methods to retrieve registered peer information.
+- Tested empty DHT registry handling when no peers are registered.
 
 **Note:** The current implementation is an in-memory peer registry. It provides basic peer registration and lookup functionality but is not yet a fully distributed DHT. Registered information is lost when the server restarts.
 
@@ -176,7 +177,7 @@ py -m unittest test_resource_monitor -v
 
 The implemented functionality was verified through unit testing and runtime testing.
 
-- 20 unittest cases passed.
+- 21 unittest cases passed.
 - DHT peer registration and lookup were tested.
 - Added a test to verify retrieval of all registered DHT peer details and their associated node IDs.
 - Peer removal and duplicate registration were tested.
