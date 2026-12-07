@@ -37,6 +37,17 @@ MeshWeaver is a Python UDP-based task broker prototype. Worker nodes register wi
 - Displays registered/online/eligible peers, CPU and available RAM, scheduler scores, task counts, and recent task outcomes.
 - Dashboard data refreshes every two seconds and is served by the coordinator process without an additional web framework.
 
+## End-to-end task workflow
+
+1. A worker starts, registers its node ID and task-listening endpoint with the coordinator, and begins sending periodic CPU/RAM reports.
+2. The coordinator validates each report and updates the worker's in-memory peer and resource records.
+3. A client submits a callable task and its arguments to the coordinator.
+4. The scheduler filters out workers whose resource reports are invalid, stale, or outside the configured CPU/RAM limits, then ranks the remaining workers.
+5. The coordinator sends the task to the selected worker. The worker verifies the message authentication, checks its task history to avoid duplicate execution, and runs the callable.
+6. The worker returns an authenticated success result or error. The coordinator updates the task state and sends the outcome back to the client; the dashboard reflects the latest in-memory peer and task state.
+
+Task states progress through `SUBMITTED`, `RUNNING`, and either `SUCCESS` or `FAILED`. Peer registrations, task states, and cached results are held in memory, so they are cleared when the relevant process restarts.
+
 ## Project structure
 
 ```text
